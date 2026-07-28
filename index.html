@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>懒大王工作台</title>
+  <meta name="theme-color" content="#ff6b9d">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="user">
+        <div class="avatar kitty" id="sideAvatar" title="点击更换头像">🎀</div>
+        <div class="name" id="sideName">懒大王</div>
+      </div>
+      <nav>
+        <a class="nav-item" data-page="home"><span class="icon">🏠</span>首页</a>
+        <a class="nav-item active" data-page="todo"><span class="icon">✅</span>待办</a>
+        <a class="nav-item" data-page="recipes"><span class="icon">🍱</span>食谱</a>
+        <a class="nav-item" data-page="diet"><span class="icon">🍽️</span>饮食</a>
+        <a class="nav-item" data-page="finance"><span class="icon">💳</span>财务</a>
+        <a class="nav-item badge" data-page="sport"><span class="icon">🏃</span>运动<span class="num">1</span></a>
+        <a class="nav-item" data-page="weight"><span class="icon">⚖️</span>体重</a>
+        <a class="nav-item" data-page="english"><span class="icon">🔤</span>英语</a>
+        <a class="nav-item" data-page="korean"><span class="icon">🇰🇷</span>韩语</a>
+        <a class="nav-item" data-page="phone"><span class="icon">🕒</span>手机健康</a>
+        <a class="nav-item" data-page="wear"><span class="icon">👗</span>穿搭</a>
+        <a class="nav-item" data-page="travel"><span class="icon">✈️</span>旅行</a>
+      </nav>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- 主内容 -->
+    <main class="main">
+      <!-- 顶部 -->
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="menu">&#9776;</button>
+        <div class="page-title">
+          <h1 id="pageName">待办清单</h1>
+          <p id="currentDate">周一 · 7月27日</p>
+        </div>
+        <div class="top-right">
+          <button class="checkin" id="topCheckin">✓ 今日打卡</button>
+        </div>
+      </header>
+
+
+      <!-- 页面容器 -->
+      <div class="content" id="content">
+        <!-- 动态内容 -->
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

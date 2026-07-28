@@ -1,0 +1,19 @@
+{
+  "name": "懒大王工作台",
+  "short_name": "懒大王",
+  "description": "懒大王的个人健康管理工作台：待办、饮食、食谱、财务、运动、穿搭、手机健康一体化",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff0f6",
+  "theme_color": "#ff6b9d",
+  "start_url": ".",
+  "scope": ".",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
