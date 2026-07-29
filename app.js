@@ -237,6 +237,7 @@ function init() {
   if (tc) tc.addEventListener("click", () => checkInKitty());
   bindNavToggle();
   reflectDailyCheckin();
+  initWeibo();
   window.addEventListener("beforeunload", saveState);
 }
 
@@ -314,6 +315,101 @@ function renderPage(pageKey) {
   else renderDataPage(content, pageKey, page);
 }
 
+
+const WEIBO_SOURCES = [
+  "https://api.oioweb.cn/api/common/weiboHot",
+  "https://tenapi.cn/v2/weibohot",
+  "https://api.vvhan.com/api/hotlist/wbHot",
+  "https://api.pearktrue.cn/api/dailyhot/?title=%E5%BE%AE%E5%8D%9A",
+  "https://uapis.cn/api/weibohot",
+  "https://60s.viki.moe/v2/weibo"
+];
+let weiboCache = [];
+let weiboUpdated = "";
+
+function normWeibo(json) {
+  let arr = null;
+  if (Array.isArray(json)) arr = json;
+  else if (json && Array.isArray(json.data)) arr = json.data;
+  else if (json && Array.isArray(json.list)) arr = json.list;
+  else if (json && Array.isArray(json.result)) arr = json.result;
+  if (!arr) return [];
+  return arr.slice(0, 30).map(function (it) {
+    const title = it.title || it.word || it.name || it.hotword || it.content || "";
+    const url = it.url || it.link || (it.word ? "https://s.weibo.com/weibo?q=" + encodeURIComponent(it.word) : "");
+    const hot = it.hot || it.num || it.count || it.heat || "";
+    return { title: title, url: url, hot: hot };
+  }).filter(x => x.title);
+}
+
+function classifyWeibo(title) {
+  const t = title || "";
+  if (/明星|综艺|演员|歌手|电视剧|电影|偶像|选秀|网红|主播|代言|演唱会/.test(t)) return "文娱";
+  if (/通报|事故|地震|暴雨|台风|疫情|政策|发布|条例|处置|判决|国际|冲突|经济|股市|房价|油价/.test(t)) return "新闻";
+  if (/股票|基金|理财|房价|油价|黄金|消费|促销|618|双11|免税/.test(t)) return "财经";
+  if (/考研|高考|大学|教育|招生|就业|录取/.test(t)) return "教育";
+  return "热点";
+}
+
+async function fetchWeibo(force) {
+  if (!force && weiboCache.length) { renderWeiboTicker(); return; }
+  let data = null;
+  for (let i = 0; i < WEIBO_SOURCES.length; i++) {
+    try {
+      const r = await fetch(WEIBO_SOURCES[i]);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const arr = normWeibo(j);
+      if (arr.length) { data = arr; break; }
+    } catch (e) { /* try next source */ }
+  }
+  if (data && data.length) weiboCache = data;
+  renderWeiboTicker();
+  const panel = document.getElementById("weiboPanel");
+  if (panel) renderWeiboPanel(panel);
+}
+
+function renderWeiboTicker() {
+  const t = document.getElementById("weiboTicker");
+  if (!t) return;
+  if (!weiboCache.length) { t.innerHTML = '<span class="wb-loading">热搜暂不可用 · 点 🔄 重试</span>'; return; }
+  t.innerHTML = weiboCache.slice(0, 18).map((w, i) => {
+    const cat = classifyWeibo(w.title);
+    return '<a class="wb-chip" href="' + (w.url || "#") + '" target="_blank" rel="noopener">' +
+      '<span class="wb-rank r' + (i + 1) + '">' + (i + 1) + '</span>' +
+      '<span class="wb-cat cat-' + cat + '">' + cat + '</span>' +
+      escapeHtml(w.title) + '</a>';
+  }).join("");
+}
+
+function renderWeiboPanel(panel) {
+  if (!weiboCache.length) {
+    panel.innerHTML = '<p class="hint">实时热搜暂不可用（接口波动）。可<a href="https://s.weibo.com/top/summary?cate=realtimehot" target="_blank" rel="noopener">点此查看微博热搜 ↗</a></p>';
+    return;
+  }
+  panel.innerHTML =
+    '<div class="wb-head"><h2>🔥 微博实时热搜 · 今日文娱 / 新闻</h2>' +
+    '<button class="btn-ghost" id="wbRefresh">🔄 刷新</button></div>' +
+    '<div class="wb-list">' + weiboCache.map((w, i) => {
+      const cat = classifyWeibo(w.title);
+      return '<a class="wb-row" href="' + (w.url || "#") + '" target="_blank" rel="noopener">' +
+        '<span class="wb-rank r' + (i + 1) + '">' + (i + 1) + '</span>' +
+        '<span class="wb-title">' + escapeHtml(w.title) + '</span>' +
+        '<span class="wb-cat cat-' + cat + '">' + cat + '</span>' +
+        (w.hot ? '<span class="wb-time">' + escapeHtml(String(w.hot)) + '</span>' : '') +
+        '</a>';
+    }).join("") + '</div>';
+  const btn = panel.querySelector("#wbRefresh");
+  if (btn) btn.addEventListener("click", () => fetchWeibo(true));
+}
+
+function initWeibo() {
+  fetchWeibo(false);
+  setInterval(() => fetchWeibo(false), 300000);
+  const s = document.getElementById("wbSearch");
+  if (s) s.addEventListener("click", () => fetchWeibo(true));
+}
+
 function renderHome(container) {
   container.innerHTML = `
     <div class="empty">
@@ -331,7 +427,11 @@ function renderHome(container) {
       </ol>
       <p class="hint">提示：网页版可记录与手动同步；连接小米手环 / Apple 健康自动读取，请使用「原生 App」（联系开发获取 iOS 安装包）。</p>
     </div>
+    <div class="wb-panel" id="weiboPanel"></div>
   `;
+  const wp = container.querySelector("#weiboPanel");
+  if (wp) renderWeiboPanel(wp);
+
 }
 
 // ===== 待办清单 =====
